@@ -1,0 +1,8 @@
+{
+  "mode": "enforce",
+  "annotate": true,
+  "bypass_sentinel": false,
+  "fuzzy_threshold": 0.9,
+  "listen": "127.0.0.1:1235",
+  "upstream": "http://127.0.0.1:1234"
+}
