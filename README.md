@@ -206,6 +206,29 @@ Keep the window open; it relaunches the guard 5 s after any exit. To have it at 
 
 Base URL: `http://127.0.0.1:1235/v1`. Model name: whatever the server declares (check `http://127.0.0.1:1235/v1/models`; the guard forwards everything, including model listing, byte-identical). If the client runs on another machine, set `"listen": "0.0.0.0:1235"` in the guard's config.json and open the port in Windows Firewall, only on a LAN you trust.
 
+## One-click stack launchers (optional)
+
+Three launchers turn the stack into a double-click:
+
+1. `<PolyStrata root>\start-all.bat` - idempotent full-stack launcher. Checks both ports, starts only what is down (server bat on 1234, guard bat minimized on 1235), then polls both for up to 5 minutes and pauses with a warning if either never answers.
+2. `<Desktop>\run-qwen4-gsq-iq3_xxs.bat` - a 3-line forwarder to `start-all.bat` using an absolute path.
+3. `<Startup>\polystrata-stack-launcher.cmd` - the same forwarder in the Startup folder, so the stack comes up at logon. No admin rights needed (registering a scheduled task at ONLOGON requires elevation; the Startup folder does not).
+
+Generate all three with:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\make-launchers.ps1 -PolyStrataRoot "C:\path\to\PolyStrata"
+```
+
+The generator fails closed (both target bats must already exist), backs up anything it overwrites into `update-work\`, writes ASCII, and verifies every file by re-reading it line by line. Pass `-TerminalBatName` if your server bat has a different name.
+
+Hard-won rules for generated launchers, from an observed failure:
+
+- **Never emit a long absolute-path literal on one generated line.** A forwarder whose `start` line was split by a line break inside the path made cmd run `start ""` (which opens Explorer at the current folder) followed by the bare directory path (which opens Explorer at that folder): the launcher "opens Windows Explorer" instead of starting anything. Build paths by concatenation and keep generated lines short.
+- **Verify by re-reading.** A launcher that was never re-read after writing is unverified, whatever the writer reported.
+- **Resolve the Desktop and Startup folders with `[Environment]::GetFolderPath(...)`**, not hardcoded paths: the Desktop is frequently OneDrive-redirected.
+- **The bat's `--port` overrides the config's `port` key** (step 4), so a regenerated server bat can silently move the server back to 8080; re-check after any setup or update run.
+
 ## Verify the stack
 
 1. Server up: `http://127.0.0.1:1234/health` returns ok, and the startup log's ready line shows context 262144.
